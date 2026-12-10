@@ -461,7 +461,7 @@ class AuditionFightFlow(Flow):
                         logger.info(f"攻击目标 @ ({self._target_hit.x:.0f}, {self._target_hit.y:.0f})")
                         action_2 = click_xy_qte(self._target_hit.x, self._target_hit.y, desc="选择目标")
                     if action_1 and action_2:
-                        action_3 =  WaitAction(seconds=1.5)
+                        action_3 = ctx.step_produce_page_limited()
                     else:
                         logger.warning("未找到技能或目标，跳过本回合")
                         self._step = "wait_turn"

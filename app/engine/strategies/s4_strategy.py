@@ -194,6 +194,17 @@ def _get_main_stat_action(ctx):
                             WaitAction(seconds=0.05),
                         ))
     
+    if audition_count == 4 and strategy == "te":
+        leading_digit_result = _detector.detect_leading_digit(digits="123456789")
+        if not leading_digit_result:
+            logger.warning("未识别出粉丝数")                    
+        if leading_digit_result:
+            logger.info(f"当前粉丝数首位：{leading_digit_result[0]}")
+            if leading_digit_result[0] < 5:
+                audition_count = 3
+                ctx.season_data["audition_count"] = audition_count
+            else:
+                ctx.season_data["is_fans_count_confirmed"] = True
     
     if audition_count < 4:
             logger.info("进行视镜")
@@ -430,9 +441,10 @@ class S4Strategy(SeasonStrategy):
         # ── 1. 默认: 按 main_stat 选课程 ──
         logger.info("无特殊决策，执行默认日程选择")
         audition_count = ctx.season_data.get("audition_count", 0)
+        is_fans_count_confirmed = ctx.season_data.get("is_fans_count_confirmed",False)
         strategy = config_manager.config.strategy_selection.lower()
         logger.info(f"策略选择: {strategy}, 当前视镜次数: {audition_count}")
-        if strategy == "te" and audition_count == 4:
+        if strategy == "te" and audition_count == 4 and is_fans_count_confirmed:
             logger.info("策略为 TE 且季度内视镜达标，选择休息跳过")
             ctx.season_data["action_source"] = "rest"
             ctx.season_data["in_multi_step_decision"] = False

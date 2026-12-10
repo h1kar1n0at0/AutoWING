@@ -329,8 +329,8 @@ class S3Strategy(SeasonStrategy):
         logger.info("无特殊决策，执行默认日程选择")
         audition_count = ctx.season_data.get("audition_count", 0)
         strategy = config_manager.config.strategy_selection.lower()
-        if strategy == "te" and audition_count == 2:
-            logger.info("策略为 TE 且季度内视镜达标，选择休息跳过")
+        if _detector.detect_stamina_half() and audition_count == 2 and strategy != "230":
+            logger.info("体力不足，选择休息")
             ctx.season_data["in_multi_step_decision"] = False
             ctx.season_data["action_source"] = "rest"
             return SequenceAction(actions=(

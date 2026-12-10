@@ -219,7 +219,7 @@ class PreTrainingFlow(Flow):
                 # 3. 返回执行点击开始按钮的组合动作
                 return SequenceAction(actions=(
                     click_xy(start_hit.x, start_hit.y, desc="开始育成"),
-                    WaitAction(seconds=0.55),
+                    WaitAction(seconds=0.55+self._off_set),
                     go_to_produce1(),
                     WaitAction(seconds=0.25),
                     go_to_produce2(),               

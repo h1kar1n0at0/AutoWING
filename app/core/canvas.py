@@ -31,21 +31,20 @@ CDP_PORT_RANGE = list(range(9222, 9230))
 _CREATE_NO_WINDOW = 0x08000000  # subprocess.CREATE_NO_WINDOW 的十六进制值
 
 def _open_tab_via_cdp(port: int, url: str, timeout: float = 10.0) -> bool:
-    """通过 CDP HTTP 端点新建标签页并导航到 url"""
-    encoded = urllib.parse.quote(url, safe="")
-    endpoint = f"http://127.0.0.1:{port}/json/new?{encoded}"
-    req = urllib.request.Request(endpoint, method="PUT")
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            if resp.status == 200:
-                data = json.loads(resp.read().decode("utf-8", "ignore"))
-                logger.info(f"已新建标签页并导航: {data.get('url', url)}")
-                return True
-            logger.warning(f"CDP /json/new 返回 {resp.status}")
-            return False
-    except Exception as e:
-        logger.warning(f"CDP /json/new 失败: {type(e).__name__}: {e}")
-        return False
+    """在已有 CDP 浏览器里找 about:blank 页，转到对应 url"""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = p.chromium.connect_over_cdp(
+            f"http://127.0.0.1:{port}", timeout=5000)
+
+        pages = [pg for ctx in browser.contexts for pg in ctx.pages]
+        page = next((pg for pg in pages if pg.url == "about:blank"), pages[-1])
+
+        page.goto(url, wait_until="commit", timeout=int(timeout * 1000))
+        page.bring_to_front()
+        logger.info(f"已新建标签页并导航: {page.url}")
+        return True
     
 def _popen_hidden(args):
     """启动子进程：隐藏窗口 + 干净的 stdio 句柄，避免 Chromium 继承脏句柄。"""
@@ -346,7 +345,7 @@ class CanvasDetector:
                 logger.warning("CDP 端口未就绪")
                 return {"port": port, "path": browser_path}
 
-            time.sleep(2.0)  # 等扩展加载
+            time.sleep(5.0)  # 等扩展加载
             if not _open_tab_via_cdp(port, game_url):
                 # 兜底：命令行转发
                 _popen_hidden([

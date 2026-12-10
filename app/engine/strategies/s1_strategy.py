@@ -90,6 +90,10 @@ def _get_main_stat_action(ctx):
         logger.info(f"检测到 {support_counts} 张 {stat} 支援卡加成，选择对应课程")
         return fn()
     
+    if ctx.season==SeasonState.S2 and strategy == "te":
+        logger.info(f"未检测到 {stat} 支援卡加成，回退到广播收录")
+        return click_stat_rai()
+    
     logger.info(f"未检测到 {stat} 支援卡加成，回退到杂志摄影")
     ctx.season_data["pho_count"] = pho_count+1
     return click_stat_pho()
