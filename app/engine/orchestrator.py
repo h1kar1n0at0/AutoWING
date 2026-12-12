@@ -224,6 +224,7 @@ class Orchestrator(Task):
 
     def _on_training_run_done(self) -> None:
         """一次育成运行完成时的处理"""
+        self._run_target = config_manager.config.max_runs
         self._run_count += 1
         self.log(f"育成完成, 已执行 {self._run_count} 次")
         self._notify(

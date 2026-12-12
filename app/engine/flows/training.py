@@ -50,7 +50,8 @@ class TrainingFlow(Flow):
         self._last_detail_tick = 0
         self._consecutive_unknowns = 0
         self._event_skip_entered_at: float = time.monotonic()
-        self._event_skip_min_duration: float = 0.8  # 秒
+        self._has_event_skip_refreshed = False
+        self._event_skip_min_duration: float = 0.95  # 秒
         self._tick_count = 0
 
         # 约定标记
@@ -179,8 +180,14 @@ class TrainingFlow(Flow):
                 self._consecutive_unknowns = 0
                 return error_action
             
-        # 如果等待超过 2 分钟仍然没有进入 MAIN 或视镜前画面，停止flow，避免无限循环
-        if self._consecutive_unknowns > 2400:
+        # 如果等待超过 1 分钟仍然没有进入 MAIN 或视镜前画面，执行刷新操作，若已刷新过则停止flow，避免无限循环
+        if self._consecutive_unknowns > 1200:
+            if not self._has_event_skip_refreshed:
+                self._has_event_skip_refreshed = True
+                return SequenceAction(actions=(
+                            refresh_page(),
+                            WaitAction(seconds=2.5)
+                        ))
             ctx.signal = StopSignal(reason="育成流程卡死超时 (2 min unknowns)")
             return None  # 退出
 
@@ -231,6 +238,9 @@ class TrainingFlow(Flow):
                 action = self._strategy.get_option_action(opts,ctx)
                 if action:
                     return action
+        if self._detector._is_bonus_showing():
+            logger.info("检测到剧情选项框，但未检测到选项结果，自动选择右侧选项")
+            return click_xy(x=1283, y=313)
         return None
 
     # ═══════════════════════════════════════════
@@ -246,6 +256,9 @@ class TrainingFlow(Flow):
         season = self._detector.detect_season()
         if season and season != self._last_season:
             self._last_season = season
+            if season == SeasonState.S4:
+                # 第四季度初重设技能检查标志
+                self._skill_learned_flag = False
             ctx.record_season_transition(season)
             logger.info(f"季度更新: {season.name}")
             self._load_strategy(season)
@@ -258,7 +271,8 @@ class TrainingFlow(Flow):
         # B. 校验技能学习节点 (二季度视镜前 / 三季度刚进入)
         if self._should_trigger_skill_learn(ctx):
             logger.info("满足技能学习节点条件，进入技能学习 Flow")
-            self._skill_learn = SkillLearnFlow()
+            if not self._skill_learn:
+                self._skill_learn = SkillLearnFlow()
             self._sub_state = "skill_learn"
             return click_enter_skill_learning()
 
@@ -301,12 +315,17 @@ class TrainingFlow(Flow):
             week = self._detector.detect_week()
             logger.info(f"检测到 S2 周数={week}，技能学习标记={self._skill_learned_flag}")
             if week == 2 and self._detector.detect_season_task_completed() is False:
-                self._skill_learned_flag= True
+                self._skill_learned_flag = True
                 return True
 
         # 2. S3 刚进入 (未检查过)
         if ctx.season == SeasonState.S3 and not self._skill_learned_flag:
-            self._skill_learned_flag= True
+            self._skill_learned_flag = True
+            return True
+
+        # 3. 设置了四季度初的再次技能学习 (未检查过)
+        if ctx.season == SeasonState.S4 and config_manager.config.enable_secondary_skill_learning and not self._skill_learned_flag:
+            self._skill_learned_flag = True
             return True
 
         return False
@@ -425,7 +444,6 @@ class TrainingFlow(Flow):
 
         # 技能学习完成/退出后，回到 main_page 继续做决策
         else:
-            self._skill_learn = None
             self._sub_state = "main_page"
             logger.info("技能学习完成，返回主界面决策")
             return WaitAction(seconds=0.05)
@@ -478,4 +496,5 @@ class TrainingFlow(Flow):
     def _enter_event_skip(self) -> None:
         if self._sub_state != "event_skip":
             self._sub_state = "event_skip"
+            self._has_event_skip_refreshed = False
             self._event_skip_entered_at = time.monotonic()

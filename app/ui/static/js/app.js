@@ -238,6 +238,7 @@ function getSettingsFromUI() {
         auto_continuous_mining: $("cfgAutoContinuousMining").checked,
         stop_at_season_start: parseInt($("cfgStopAtSeasonStart").value) || 0,
         enable_hash_skipping: $("cfgEnableHashSkipping").checked,
+        enable_secondary_skill_learning: $("cfgEnableSecondarySkillLearning").checked,
         browser_path: $("browserPath").value,
         wait_offset: clampNumber($("cfgWaitOffset").value, 0, 10, 0),
         pre_wait_offset: clampNumber($("cfgPreWaitOffset").value, 0, 10, 0),
@@ -266,6 +267,7 @@ function setSettingsToUI(cfg) {
     if (cfg.auto_continuous_mining !== undefined) $("cfgAutoContinuousMining").checked = cfg.auto_continuous_mining;
     if (cfg.stop_at_season_start !== undefined) $("cfgStopAtSeasonStart").value = cfg.stop_at_season_start;
     if (cfg.enable_hash_skipping !== undefined) $("cfgEnableHashSkipping").checked = cfg.enable_hash_skipping;
+    if (cfg.enable_secondary_skill_learning !== undefined) $("cfgEnableSecondarySkillLearning").checked = cfg.enable_secondary_skill_learning;
     if (cfg.browser_path !== undefined) $("browserPath").value = cfg.browser_path;
     if (cfg.wait_offset !== undefined) $("cfgWaitOffset").value = clampNumber(cfg.wait_offset, 0, 10, 0);
     if (cfg.pre_wait_offset !== undefined) $("cfgPreWaitOffset").value = clampNumber(cfg.pre_wait_offset, 0, 10, 0);
